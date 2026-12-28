@@ -18,8 +18,8 @@ _SKILL_PATTERNS = [
 
 _SENIOR_KEYWORDS = ["senior", "sr.", "sr ", "staff"]
 _LEAD_KEYWORDS = ["lead", "principal", "director", "head of", "manager", "vp "]
-_ENTRY_KEYWORDS = ["intern", "junior", "jr.", "jr ", "entry", "associate", "co-op", "new grad"]
-
+_ENTRY_KEYWORDS = ["junior", "jr.", "jr ", "entry", "associate", "co-op", "new grad"]
+_INTERN_PATTERN = re.compile(r"\bintern(s|ship|ships)?\b")
 _HYBRID_KEYWORDS = ["hybrid"]
 _REMOTE_KEYWORDS = ["remote", "work from home", "wfh", "anywhere"]
 
@@ -45,7 +45,7 @@ def detect_work_type(text: str) -> str:
 
 def detect_experience_level(title: str) -> str:
     lowered = (title or "").lower()
-    if any(kw in lowered for kw in _ENTRY_KEYWORDS):
+    if _INTERN_PATTERN.search(lowered) or any(kw in lowered for kw in _ENTRY_KEYWORDS):
         return "Entry"
     if any(kw in lowered for kw in _LEAD_KEYWORDS):
         return "Lead"

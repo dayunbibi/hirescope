@@ -1,14 +1,14 @@
 from contextlib import asynccontextmanager
-from datetime import timedelta
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import and_, false, func, or_
+from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import Company, Job
+from app.open_jobs import is_open
 from app.schemas import CompanyOut, JobOut
 
 
@@ -49,22 +49,9 @@ def _job_to_out(job: Job) -> JobOut:
     )
 
 
-OPEN_DAYS = 3
-
-
-def _is_open(db: Session):
-    """Keep jobs seen within OPEN_DAYS of the latest scrape of the same source."""
-    latest = db.query(Job.source, func.max(Job.scraped_at)).group_by(Job.source).all()
-    rules = [
-        and_(Job.source == source, Job.scraped_at >= last_seen - timedelta(days=OPEN_DAYS))
-        for source, last_seen in latest
-    ]
-    return or_(false(), *rules)
-
-
 @app.get("/jobs", response_model=list[JobOut])
 def get_jobs(db: Session = Depends(get_db)):
-    jobs = db.query(Job).filter(_is_open(db)).order_by(Job.posted_at.desc()).all()
+    jobs = db.query(Job).filter(is_open(db)).order_by(Job.posted_at.desc()).all()
     return [_job_to_out(job) for job in jobs]
 
 
@@ -84,7 +71,7 @@ def get_companies(db: Session = Depends(get_db)):
             func.count(Job.id).label("open_jobs"),
             func.avg((Job.salary_min + Job.salary_max) / 2.0).label("avg_salary"),
         )
-        .outerjoin(Job, and_(Job.company_id == Company.id, _is_open(db)))
+        .outerjoin(Job, and_(Job.company_id == Company.id, is_open(db)))
         .group_by(Company.id)
         .all()
     )

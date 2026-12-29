@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from app.database import Base, SessionLocal, engine
+from app.history import save_daily_counts, toronto_today
 from app.models import Company, Job
 from app.scrapers.base import NormalizedJob
 from app.scrapers.discovery import discover_targets
@@ -90,6 +91,11 @@ def run() -> dict[str, dict[str, int]]:
                 "created": created,
                 "updated": updated,
             }
+
+        # If every source failed, skip the day instead of saving an old number
+        if any(stats["fetched"] for stats in summary.values()):
+            open_count = save_daily_counts(db, toronto_today())
+            print(f"Saved daily counts: {open_count} open jobs")
     finally:
         db.close()
 

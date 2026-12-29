@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, JSON, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -40,3 +40,15 @@ class Job(Base):
     scraped_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     company: Mapped["Company"] = relationship(back_populates="jobs")
+
+
+class DailyCount(Base):
+    """How many open jobs there were on one day, in total or for one skill."""
+
+    __tablename__ = "daily_counts"
+    __table_args__ = (UniqueConstraint("day", "name", name="uq_daily_count_day_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    name: Mapped[str] = mapped_column(String)
+    count: Mapped[int] = mapped_column(Integer)

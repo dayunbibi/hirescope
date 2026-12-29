@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,9 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import Base, engine, get_db
-from app.models import Company, Job
+from app.history import ALL_JOBS, toronto_today
+from app.models import Company, DailyCount, Job
 from app.open_jobs import is_open
-from app.schemas import CompanyOut, JobOut
+from app.schemas import CompanyOut, JobOut, TrendPoint
 
 
 @asynccontextmanager
@@ -89,3 +91,22 @@ def get_companies(db: Session = Depends(get_db)):
         )
         for company, open_jobs, avg_salary in rows
     ]
+
+
+TREND_DAYS = 90
+
+
+@app.get("/trends", response_model=list[TrendPoint])
+def get_trends(db: Session = Depends(get_db)):
+    since = toronto_today() - timedelta(days=TREND_DAYS)
+    rows = db.query(DailyCount).filter(DailyCount.day >= since).order_by(DailyCount.day).all()
+
+    points: dict[str, TrendPoint] = {}
+    for row in rows:
+        day = row.day.isoformat()
+        point = points.setdefault(day, TrendPoint(day=day, total=0, skills={}))
+        if row.name == ALL_JOBS:
+            point.total = row.count
+        else:
+            point.skills[row.name] = row.count
+    return list(points.values())

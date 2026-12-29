@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy.orm import Session
 
 from app.database import Base, SessionLocal, engine
@@ -38,6 +40,7 @@ def _upsert_job(db: Session, normalized: NormalizedJob) -> bool:
         existing.posted_at = normalized.posted_at
         existing.source_url = normalized.source_url
         existing.company_id = company.id
+        existing.scraped_at = datetime.now(timezone.utc)
         return False
 
     db.add(

@@ -25,3 +25,9 @@ class CompanyOut(BaseModel):
     openJobs: int
     averageSalary: int
     technologies: list[str]
+
+
+class TrendPoint(BaseModel):
+    day: str
+    total: int
+    skills: dict[str, int]

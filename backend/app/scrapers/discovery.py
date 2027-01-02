@@ -29,6 +29,19 @@ GTA_COMPANY_SEEDS = [
     "Nulogy", "Zensurance", "Validere", "Symend", "Blueprint Software Systems",
 ]
 
+# Larger companies with Toronto developer teams. Their Greenhouse board names were
+# checked by hand, because some can't be guessed (DoorDash uses "doordashcanada").
+KNOWN_GREENHOUSE_BOARDS = [
+    ("DoorDash", "doordashcanada"),
+    ("Stripe", "stripe"),
+    ("Lyft", "lyft"),
+    ("Pinterest", "pinterest"),
+    ("Okta", "okta"),
+    ("Databricks", "databricks"),
+    ("Instacart", "instacart"),
+    ("Geotab", "geotab"),
+]
+
 CACHE_PATH = Path(__file__).parent / "discovery_cache.json"
 CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 
@@ -86,6 +99,14 @@ def _load_cache() -> dict | None:
 
 def discover_targets(force: bool = False) -> dict[str, list[tuple[str, str]]]:
     """Returns {"greenhouse": [(name, token), ...], "lever": [(name, slug), ...]}."""
+    targets = _discover_seed_boards(force)
+    known_tokens = {token for _, token in KNOWN_GREENHOUSE_BOARDS}
+    guessed = [pair for pair in targets["greenhouse"] if pair[1] not in known_tokens]
+    return {"greenhouse": KNOWN_GREENHOUSE_BOARDS + guessed, "lever": targets["lever"]}
+
+
+def _discover_seed_boards(force: bool) -> dict[str, list[tuple[str, str]]]:
+    """Guess board names for GTA_COMPANY_SEEDS and keep the ones that exist."""
     if not force:
         cached = _load_cache()
         if cached:

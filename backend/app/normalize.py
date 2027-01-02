@@ -18,8 +18,26 @@ _SKILL_PATTERNS = [
 
 _SENIOR_KEYWORDS = ["senior", "sr.", "sr ", "staff"]
 _LEAD_KEYWORDS = ["lead", "principal", "director", "head of", "manager", "vp "]
-_ENTRY_KEYWORDS = ["junior", "jr.", "jr ", "entry", "associate", "co-op", "new grad"]
+_ENTRY_KEYWORDS = ["junior", "jr.", "jr ", "entry", "co-op", "new grad", "graduate"]
 _INTERN_PATTERN = re.compile(r"\bintern(s|ship|ships)?\b")
+# "Associate Developer" is a junior role, but "Associate Director" is not
+_ASSOCIATE_PATTERN = re.compile(r"\bassociate\b(?!.*\b(director|manager|principal|architect|counsel)\b)")
+
+# Titles that count as developer, data or IT roles
+_TECH_TITLE = re.compile(
+    r"\b(developer|engineer|programmer|software|devops|sre|full[- ]?stack|front[- ]?end|back[- ]?end"
+    r"|ios|android|machine learning|technical staff|engineering (manager|intern|co-?op)"
+    r"|(data|database|systems|security|cybersecurity|qa|bi|business intelligence) (analyst|administrator)"
+    r"|(data|applied|research|ml|ai|ml/ai|ai/ml) scientist"
+    r"|(software|cloud|data|security|ai|solutions?) architect)s?\b",
+    re.IGNORECASE,
+)
+# Sales, hiring and consulting roles that mention software or engineers
+_NOT_TECH_TITLE = re.compile(
+    r"\b(sales (engineer|executive|manager|representative|development)|account (executive|manager)|recruiter|implementation consultant)\b",
+    re.IGNORECASE,
+)
+
 _HYBRID_KEYWORDS = ["hybrid"]
 _REMOTE_KEYWORDS = ["remote", "work from home", "wfh", "anywhere"]
 
@@ -43,9 +61,18 @@ def detect_work_type(text: str) -> str:
     return "On-site"
 
 
+def is_tech_title(title: str) -> bool:
+    text = title or ""
+    return bool(_TECH_TITLE.search(text)) and not _NOT_TECH_TITLE.search(text)
+
+
 def detect_experience_level(title: str) -> str:
     lowered = (title or "").lower()
-    if _INTERN_PATTERN.search(lowered) or any(kw in lowered for kw in _ENTRY_KEYWORDS):
+    if (
+        _INTERN_PATTERN.search(lowered)
+        or _ASSOCIATE_PATTERN.search(lowered)
+        or any(kw in lowered for kw in _ENTRY_KEYWORDS)
+    ):
         return "Entry"
     if any(kw in lowered for kw in _LEAD_KEYWORDS):
         return "Lead"

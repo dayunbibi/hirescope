@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.normalize import is_tech_title
+
 
 @dataclass
 class NormalizedJob:
@@ -31,4 +33,5 @@ class Scraper(ABC):
         ...
 
     def run(self) -> list[NormalizedJob]:
-        return self.normalize(self.fetch_raw())
+        """Collect the jobs of this source, keeping only developer, data and IT roles."""
+        return [job for job in self.normalize(self.fetch_raw()) if is_tech_title(job.title)]

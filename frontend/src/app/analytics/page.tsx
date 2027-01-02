@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import TrendChart from "@/components/TrendChart";
 import { LoadingBlock, EmptyBlock, ErrorBlock } from "@/components/StateBlocks";
 import type { Job } from "@/data/jobs";
 import type { Company } from "@/data/companies";
@@ -275,8 +276,8 @@ function AnalyticsContent() {
             Analytics
           </h1>
           <p className="max-w-[640px] text-[15px] leading-normal text-muted md:text-[17px]">
-            A snapshot of the GTA developer job market today. We don’t have history yet, so
-            there are no trend lines.
+            The GTA developer job market today, and how the number of open jobs changes day by
+            day.
           </p>
         </div>
 
@@ -319,8 +320,8 @@ function AnalyticsContent() {
       {isFiltered && !isLoading && !hasError && (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border-[1.5px] border-dashed border-[#b5b4ad] px-[18px] py-3 text-[15px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Filtered by <b className="text-ink">{filterLabel}</b>. Every number below is
-            recalculated for this filter.
+            Filtered by <b className="text-ink">{filterLabel}</b>. Every number below,
+            except the hiring trend, is recalculated for this filter.
           </p>
           <button
             type="button"
@@ -386,6 +387,8 @@ function AnalyticsContent() {
               highlight
             />
           </section>
+
+          <TrendChart />
 
           <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
             {/* 1. Salary by experience level */}

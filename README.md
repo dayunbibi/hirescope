@@ -72,12 +72,13 @@ Design tokens are defined with Tailwind v4 `@theme` in `frontend/src/app/globals
 
 ### Analytics (`/analytics`)
 
+- Hiring trend: open jobs per day for the last 90 days, in total or for one of the top skills (not affected by the filters)
 - Summary: total jobs, hiring companies, jobs with salary, and average annual salary (hourly rates are excluded and counted separately)
 - Salary by experience level, with levels based on fewer than three postings flagged as a rough signal
 - Work type breakdown (each line links to `/jobs`)
 - Top 10 technologies and top hiring companies
 - Experience level mix
-- Date range (by posting date) and role filters, kept in the URL and applied to every chart
+- Date range (by posting date) and role filters, kept in the URL and applied to every chart except the hiring trend
 
 ### Bookmarks (`/bookmarks`)
 
@@ -135,7 +136,7 @@ The scraper (`backend/scripts/run_scraper.py`) collects postings from four sourc
 
 Greenhouse and Lever boards are discovered by probing likely board names for a seed list of GTA tech companies (`backend/app/scrapers/discovery.py`). Results are cached for seven days in `discovery_cache.json`.
 
-Each posting is normalized (work type, experience level, skills, salary) and upserted by source and external ID, so re-running the scraper updates existing jobs instead of duplicating them.
+Each posting is normalized (work type, experience level, skills, salary) and upserted by source and external ID, so re-running the scraper updates existing jobs instead of duplicating them. Each run also saves the day's open job counts, in total and per skill, to the `daily_counts` table.
 
 ## API
 
@@ -147,6 +148,7 @@ Base URL (local): `http://localhost:8000`. Interactive docs are available at `/d
 | GET    | `/jobs`      | All jobs, newest first, including the original posting URL      |
 | GET    | `/jobs/{id}` | One job, or 404 if not found                                    |
 | GET    | `/companies` | All companies with open job count and average salary            |
+| GET    | `/trends`    | Open jobs per day, in total and per skill, for the last 90 days |
 
 Filtering, search, sorting, and bookmarks are handled on the frontend. The company detail page uses `/companies` and `/jobs`.
 
@@ -265,7 +267,7 @@ frontend/
 
 - **Job descriptions** are not stored. The job detail page shows the collected fields (work type, experience level, salary, posted date, skills) and links to the original posting for the full description.
 - **Company details:** the scraper creates companies by name only. Industry, size, location, description, and technologies default to "Unknown" or empty.
-- **No historical data** is collected yet, so there are no hiring trends over time. The company detail page shows current open roles by experience level instead.
+- **Hiring trends** start on the day daily counts were first saved. Earlier days can't be recovered, and there is no history per company or per experience level.
 - **Bookmarks** are stored per browser and are not synced across devices.
 
 ## Roadmap
@@ -274,7 +276,6 @@ frontend/
 
 - Store and display full job descriptions
 - Enrich company data (industry, size, location, technologies)
-- Collect job history to support real hiring trends
 
 ### Planned API
 

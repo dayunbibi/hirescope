@@ -18,10 +18,13 @@ _SKILL_PATTERNS = [
 
 _SENIOR_KEYWORDS = ["senior", "sr.", "sr ", "staff"]
 _LEAD_KEYWORDS = ["lead", "principal", "director", "head of", "manager", "vp "]
-_ENTRY_KEYWORDS = ["junior", "jr.", "jr ", "entry", "co-op", "new grad", "graduate"]
+_ENTRY_KEYWORDS = ["junior", "jr.", "jr ", "entry", "co-op", "new grad", "graduate", "early career"]
 _INTERN_PATTERN = re.compile(r"\bintern(s|ship|ships)?\b")
 # "Associate Developer" is a junior role, but "Associate Director" is not
 _ASSOCIATE_PATTERN = re.compile(r"\bassociate\b(?!.*\b(director|manager|principal|architect|counsel)\b)")
+
+# "Software Engineer I" and "Developer 1" are the first level after graduation
+_LEVEL_ONE_PATTERN = re.compile(r"\b(engineer|developer|analyst|scientist) (i|1)\b")
 
 # Titles that count as developer, data or IT roles
 _TECH_TITLE = re.compile(
@@ -78,6 +81,8 @@ def detect_experience_level(title: str) -> str:
         return "Lead"
     if any(kw in lowered for kw in _SENIOR_KEYWORDS):
         return "Senior"
+    if _LEVEL_ONE_PATTERN.search(lowered):
+        return "Entry"
     return "Mid-Level"
 
 
